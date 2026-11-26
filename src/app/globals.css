@@ -1,0 +1,124 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --color-brand-50: #effcfa;
+  --color-brand-100: #c9f5ee;
+  --color-brand-200: #99ebdf;
+  --color-brand-300: #5fd9cb;
+  --color-brand-400: #2dd4bf;
+  --color-brand-500: #14b8a6;
+  --color-brand-600: #0d9488;
+  --color-brand-700: #0f766e;
+  --color-brand-800: #115e59;
+  --color-brand-900: #134e4a;
+
+  /* Panel (oscuro) */
+  --color-ink-950: #05080b;
+  --color-ink-900: #0a0f14;
+  --color-ink-800: #111820;
+  --color-ink-700: #1a232d;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-feature-settings: "cv11", "ss01";
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+/* Componentes en su capa: las utilidades de Tailwind (w-*, py-*, etc.) pueden sobrescribirlos. */
+@layer components {
+/* ── Panel oscuro ───────────────────────────────────────────────── */
+.panel-bg {
+  background:
+    radial-gradient(1200px 600px at 10% -10%, rgba(45, 212, 191, 0.10), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, rgba(59, 130, 246, 0.07), transparent 60%),
+    var(--color-ink-950);
+}
+
+.glass {
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.glass-strong {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.field-dark {
+  @apply w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-[15px] text-white placeholder:text-white/30 outline-none transition focus:border-brand-400/60 focus:bg-white/[0.06] focus:ring-4 focus:ring-brand-400/10;
+}
+.field-dark option {
+  background: #111820;
+}
+
+.btn-brand {
+  @apply btn bg-brand-400 text-ink-950 hover:bg-brand-300;
+}
+.btn-ghost {
+  @apply btn border border-white/10 bg-white/[0.04] text-white/85 hover:bg-white/[0.08];
+}
+.btn-danger {
+  @apply btn border border-red-400/30 bg-red-500/10 text-red-200 hover:bg-red-500/20;
+}
+.btn-wa {
+  @apply btn bg-[#25D366] text-[#05300f] hover:brightness-110;
+}
+
+.label-dark {
+  @apply mb-1.5 block text-xs font-medium uppercase tracking-wider text-white/45;
+}
+
+/* ── Público (claro) ───────────────────────────────────────────── */
+.field {
+  @apply w-full rounded-2xl border border-slate-200 bg-white px-4 py-3.5 text-base text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15;
+}
+}
+
+/* Estados :checked fuera de capa para que ganen a las utilidades base */
+.chip-input:checked + .chip {
+  @apply border-brand-600 bg-brand-50 text-brand-800 ring-2 ring-brand-600/20;
+}
+
+.card-input:checked + .card-opt {
+  @apply border-brand-600 bg-brand-50 ring-2 ring-brand-600/25;
+}
+.card-input:checked + .card-opt .card-check {
+  @apply opacity-100;
+}
+.card-input:focus-visible + .card-opt,
+.chip-input:focus-visible + .chip {
+  @apply ring-4 ring-brand-500/30;
+}
+
+/* Scroll horizontal suave del tablero */
+.board-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: white !important;
+  }
+}
