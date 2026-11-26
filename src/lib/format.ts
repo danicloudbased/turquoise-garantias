@@ -34,9 +34,14 @@ export function fmtAgo(d: string | Date, now = new Date()) {
 export const daysBetween = (a: string | Date, b: string | Date = new Date()) =>
   Math.max(0, (new Date(b).getTime() - new Date(a).getTime()) / 86_400_000);
 
-/** Normaliza teléfonos dominicanos a formato internacional (1809…). */
+/** Usuario de WhatsApp (@usuario): letras, números, punto y guion bajo. */
+export const isWaUsername = (raw: string | null | undefined) => /^@[\p{L}\p{N}._]{2,}$/u.test((raw || "").replace(/\s+/g, ""));
+
+/** Normaliza teléfonos dominicanos a formato internacional (1809…). Un @usuario de WhatsApp se guarda tal cual (en minúsculas). */
 export function normalizePhone(raw: string | null | undefined) {
-  const digits = (raw || "").replace(/\D/g, "");
+  const v = (raw || "").trim();
+  if (v.startsWith("@")) return v.replace(/\s+/g, "").toLowerCase();
+  const digits = v.replace(/\D/g, "");
   if (digits.length === 10 && /^(809|829|849)/.test(digits)) return `1${digits}`;
   return digits;
 }
@@ -44,13 +49,25 @@ export function normalizePhone(raw: string | null | undefined) {
 export function prettyPhone(raw: string | null | undefined) {
   const p = normalizePhone(raw);
   if (p.length === 11 && p.startsWith("1")) return `(${p.slice(1, 4)}) ${p.slice(4, 7)}-${p.slice(7)}`;
-  return raw || "";
+  return isWaUsername(p) ? p : raw || "";
 }
 
-export const waLink = (phone: string | null | undefined, text: string) =>
-  `https://wa.me/${normalizePhone(phone)}?text=${encodeURIComponent(text)}`;
+/**
+ * Enlace de WhatsApp con el mensaje escrito. `null` si no hay número o si es un @usuario:
+ * el enlace wa.me/<usuario> todavía no abre el chat en todas las regiones, así que se muestra el usuario para buscarlo en la app.
+ */
+export function waLink(phone: string | null | undefined, text: string) {
+  const p = normalizePhone(phone);
+  if (!p || isWaUsername(p)) return null;
+  return `https://wa.me/${p}?text=${encodeURIComponent(text)}`;
+}
 
-export const telLink = (phone: string | null | undefined) => `tel:+${normalizePhone(phone)}`;
+/** Enlace para llamar. `null` si no hay número o si es un @usuario de WhatsApp. */
+export function telLink(phone: string | null | undefined) {
+  const p = normalizePhone(phone);
+  if (!p || isWaUsername(p)) return null;
+  return `tel:+${p}`;
+}
 
 /** <input type="datetime-local"> → ISO en hora de RD */
 export const localInputToISO = (v: string) => new Date(`${v.length === 16 ? `${v}:00` : v}-04:00`).toISOString();

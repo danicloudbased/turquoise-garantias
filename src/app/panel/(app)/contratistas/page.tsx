@@ -117,12 +117,14 @@ function ContractorFields({ c }: { c?: Contractor }) {
 function ContractorCard({ c, load, disciplines }: { c: Contractor; load?: { open: number; overdue: number }; disciplines: string[] }) {
   const url = portalUrl(c.access_token);
   const msg = `Hola${c.contact_name ? ` ${c.contact_name}` : ""}, este es su portal de reclamos de garantía de ${PROJECT_NAME}. Ahí verá cada reclamo asignado con fotos y contacto del cliente, y puede registrar la visita y marcarlo resuelto. Guárdelo:\n${url}`;
+  const wa = waLink(c.phone, msg);
   return (
     <div className={`glass rounded-2xl p-5 ${c.active ? "" : "opacity-60"}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="truncate text-base font-semibold text-white">{c.name}</div>
           <div className="truncate text-xs text-white/50">{[c.contact_name, prettyPhone(c.phone), c.email].filter(Boolean).join(" · ") || "Sin contacto"}</div>
+          {c.phone && !wa && <div className="text-[11px] text-white/40">Usuario de WhatsApp: búsquelo en la app para enviarle el portal.</div>}
           {disciplines.length > 0 && <div className="mt-1 text-xs text-brand-300/80">{disciplines.join(" · ")}</div>}
         </div>
         <div className="tabular shrink-0 text-right">
@@ -133,8 +135,8 @@ function ContractorCard({ c, load, disciplines }: { c: Contractor; load?: { open
       {!c.email && <p className="mt-3 rounded-lg bg-amber-400/10 px-2.5 py-1.5 text-xs text-amber-200">Sin correo: no recibirá avisos automáticos. Use WhatsApp.</p>}
       <div className="mt-4 flex flex-wrap gap-2">
         <CopyButton text={url} label="Copiar portal" className="btn-ghost py-1.5 text-xs" />
-        {c.phone && (
-          <a href={waLink(c.phone, msg)} target="_blank" className="btn-wa py-1.5 text-xs">
+        {wa && (
+          <a href={wa} target="_blank" className="btn-wa py-1.5 text-xs">
             <MessageCircle className="h-3.5 w-3.5" /> Enviar portal
           </a>
         )}

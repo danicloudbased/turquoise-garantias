@@ -29,6 +29,7 @@ export default async function SeguimientoPage({
   const [events, files] = await Promise.all([getEvents(c.id, true), getFiles([c.id])]);
   const photos = files[c.id] || [];
   const code = claimCode(c.number);
+  const adminWa = waLink(ADMIN_WHATSAPP, `Hola, escribo por mi reclamo ${code} (apto ${c.unit.code}).`);
   const step = STATUS[c.status].step;
   const canReopen = c.status === "cerrado" && c.closed_at && Date.now() - new Date(c.closed_at).getTime() < 15 * 86_400_000;
 
@@ -180,9 +181,9 @@ export default async function SeguimientoPage({
           <Link href={`/reclamo?u=${encodeURIComponent(c.unit.code)}`} className="btn flex-1 border border-slate-200 bg-white py-3.5 text-slate-800 hover:bg-slate-50">
             <Plus className="h-4 w-4" /> Reportar otro problema
           </Link>
-          {ADMIN_WHATSAPP && (
+          {adminWa && (
             <a
-              href={waLink(ADMIN_WHATSAPP, `Hola, escribo por mi reclamo ${code} (apto ${c.unit.code}).`)}
+              href={adminWa}
               target="_blank"
               className="btn flex-1 bg-[#25D366] py-3.5 text-[#05300f] hover:brightness-105"
             >

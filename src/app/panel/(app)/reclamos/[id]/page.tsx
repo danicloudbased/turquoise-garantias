@@ -50,6 +50,9 @@ export default async function ClaimDetail({ params }: { params: Promise<{ id: st
   const discipline = disciplines.find((d) => d.id === c.discipline_id);
   const suggested = c.contractor_id || discipline?.contractor_id || "";
   const w = getWarranty(c.unit.delivered_at, c.discipline.warranty_months, c.created_at);
+  const contractorWa = c.contractor ? waLink(c.contractor.phone, msgToContractor(c)) : null;
+  const clientWa = waLink(c.reporter_phone, msgToClient(c));
+  const clientTel = telLink(c.reporter_phone);
   const now = new Date();
   const active = contractors.filter((x) => x.active);
   const working = ["asignado", "visita_programada", "en_proceso"].includes(c.status);
@@ -181,8 +184,8 @@ export default async function ClaimDetail({ params }: { params: Promise<{ id: st
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
-                  {c.contractor.phone ? (
-                    <a href={waLink(c.contractor.phone, msgToContractor(c))} target="_blank" className="btn-wa col-span-2 py-3">
+                  {contractorWa ? (
+                    <a href={contractorWa} target="_blank" className="btn-wa col-span-2 py-3">
                       <MessageCircle className="h-4 w-4" /> Enviar por WhatsApp
                     </a>
                   ) : null}
@@ -260,13 +263,18 @@ export default async function ClaimDetail({ params }: { params: Promise<{ id: st
             <div className="text-sm text-white/55">{prettyPhone(c.reporter_phone)}</div>
             {c.reporter_email && <div className="text-sm text-white/55">{c.reporter_email}</div>}
             {c.unit.owner_name && c.unit.owner_name !== c.reporter_name && <div className="mt-2 text-xs text-white/40">Propietario: {c.unit.owner_name}</div>}
+            {!clientWa && <div className="mt-1 text-xs text-white/40">Usuario de WhatsApp: búsquelo en la app para escribirle.</div>}
             <div className="mt-3 grid grid-cols-2 gap-2">
-              <a href={waLink(c.reporter_phone, msgToClient(c))} target="_blank" className="btn-wa py-2 text-xs">
-                <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
-              </a>
-              <a href={telLink(c.reporter_phone)} className="btn-ghost py-2 text-xs">
-                <Phone className="h-3.5 w-3.5" /> Llamar
-              </a>
+              {clientWa && (
+                <a href={clientWa} target="_blank" className="btn-wa py-2 text-xs">
+                  <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
+                </a>
+              )}
+              {clientTel && (
+                <a href={clientTel} className="btn-ghost py-2 text-xs">
+                  <Phone className="h-3.5 w-3.5" /> Llamar
+                </a>
+              )}
               <CopyButton text={trackingUrl(c.public_token)} label="Enlace cliente" className="btn-ghost py-2 text-xs" />
               <a href={trackingUrl(c.public_token)} target="_blank" className="btn-ghost py-2 text-xs">
                 <ExternalLink className="h-3.5 w-3.5" /> Ver como cliente

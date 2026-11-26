@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { MAX_PHOTOS } from "@/lib/constants";
 import { getClaim, uploadFiles } from "@/lib/data";
-import { normalizePhone } from "@/lib/format";
+import { isWaUsername, normalizePhone } from "@/lib/format";
 import { notifyAssigned, notifyNewClaim } from "@/lib/notify";
 import { db } from "@/lib/supabase/admin";
 import { getWarranty } from "@/lib/warranty";
@@ -20,7 +20,10 @@ const schema = z.object({
   reporter_phone: z
     .string()
     .trim()
-    .refine((v) => normalizePhone(v).length >= 10, "Escriba un teléfono válido (con código de área)."),
+    .refine(
+      (v) => isWaUsername(v) || normalizePhone(v).length >= 10,
+      "Escriba un teléfono válido (con código de área) o su usuario de WhatsApp (@usuario).",
+    ),
   reporter_email: z.union([z.literal(""), z.email("El correo no parece válido.")]).optional(),
   area: z.string().max(80).optional(),
   description: z.string().trim().min(10, "Describa el problema con un poco más de detalle.").max(2000),

@@ -110,6 +110,8 @@ function Stat({ n, label, color }: { n: number; label: string; color?: string })
 function ClaimItem({ c, token, files, now }: { c: ClaimFull; token: string; files: ClaimFile[]; now: Date }) {
   const sla = getSla(c, now);
   const photos = files.filter((f) => f.kind === "reporte");
+  const wa = waLink(c.reporter_phone, msgContractorToClient(c));
+  const tel = telLink(c.reporter_phone);
   return (
     <PublicCard className="overflow-hidden !p-0">
       <div className="h-1.5" style={{ background: SLA_COLORS[sla.level] }} />
@@ -161,14 +163,20 @@ function ClaimItem({ c, token, files, now }: { c: ClaimFull; token: string; file
             <b>{c.reporter_name}</b> · {prettyPhone(c.reporter_phone)}
           </div>
           {c.availability && <div className="text-xs text-slate-500">Disponibilidad: {c.availability}</div>}
-          <div className="mt-2.5 grid grid-cols-2 gap-2">
-            <a href={waLink(c.reporter_phone, msgContractorToClient(c))} target="_blank" className="btn bg-[#25D366] py-2.5 text-[#05300f]">
-              <MessageCircle className="h-4 w-4" /> WhatsApp
-            </a>
-            <a href={telLink(c.reporter_phone)} className="btn border border-slate-200 bg-white py-2.5 text-slate-700">
-              <Phone className="h-4 w-4" /> Llamar
-            </a>
-          </div>
+          {wa ? (
+            <div className="mt-2.5 grid grid-cols-2 gap-2">
+              <a href={wa} target="_blank" className="btn bg-[#25D366] py-2.5 text-[#05300f]">
+                <MessageCircle className="h-4 w-4" /> WhatsApp
+              </a>
+              {tel && (
+                <a href={tel} className="btn border border-slate-200 bg-white py-2.5 text-slate-700">
+                  <Phone className="h-4 w-4" /> Llamar
+                </a>
+              )}
+            </div>
+          ) : (
+            <div className="mt-1.5 text-xs text-slate-500">Es un usuario de WhatsApp: búsquelo en la app para escribirle.</div>
+          )}
         </div>
 
         {/* Acciones */}

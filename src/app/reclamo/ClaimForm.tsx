@@ -116,7 +116,7 @@ export function ClaimForm({
           </div>
           <div>
             <label className="mb-1.5 block text-sm font-medium text-slate-700">WhatsApp / teléfono</label>
-            <input name="reporter_phone" required type="tel" inputMode="tel" autoComplete="tel" className="field" placeholder="809 000 0000" />
+            <input name="reporter_phone" required type="text" autoComplete="tel" autoCapitalize="none" className="field" placeholder="809 000 0000 o @usuario" />
           </div>
           <div>
             <label className="mb-1.5 block text-sm font-medium text-slate-700">
