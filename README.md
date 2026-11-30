@@ -23,7 +23,8 @@ cierre automático de los "resueltos" que el cliente no confirmó en 5 días.
 | `/reclamo` | Cliente | Formulario (móvil). `?u=A-301` lo abre con el apto ya elegido |
 | `/seguimiento/<token>` | Cliente | Estado, historial, confirmar o reabrir |
 | `/contratista/<token>` | Contratista | Sus reclamos: fotos, contacto, visita, resuelto, objetar |
-| `/panel` | Administración | Tablero con KPIs, semáforo, “requieren atención”, tablero/lista |
+| `/panel` | Administración | Panel del condominio: portada con una tarjeta por sección |
+| `/panel/reclamos` | Administración | Sección Reclamos: tablero con KPIs, semáforo, “requieren atención”, tablero/lista |
 | `/panel/reclamos/<id>` | Administración | Detalle, asignar, cambiar estado, notas, garantía |
 | `/panel/contratistas` | Administración | Contratista y meses de garantía por disciplina, envío directo |
 | `/panel/unidades` | Administración | Pegar unidades desde Excel, fecha de entrega |

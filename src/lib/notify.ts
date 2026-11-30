@@ -305,7 +305,7 @@ export async function sendAdminDigest(data: {
       `<table style="width:100%;border-spacing:6px;margin:0 -6px 12px"><tr>${kpi("Abiertos", data.open)}${kpi("Vencidos", data.overdue.length, "#dc2626")}${kpi("Por asignar", data.unassigned, "#7c3aed")}${kpi("Nuevos 24 h", data.newToday)}</tr></table>` +
         p(`Automático hoy: ${data.remindersSent} recordatorio(s) a contratistas · ${data.autoClosed} cierre(s) automático(s).`) +
         (overdueRows ? `<h3 style="font-size:15px;margin:18px 0 4px">Vencidos</h3><table style="width:100%;border-collapse:collapse;font-size:14px">${overdueRows}</table>` : p("✅ No hay reclamos vencidos.")),
-      { label: "Abrir el panel", url: `${siteUrl()}/panel` },
+      { label: "Abrir los reclamos", url: `${siteUrl()}/panel/reclamos` },
     ),
   );
 }

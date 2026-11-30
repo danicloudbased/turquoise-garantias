@@ -20,7 +20,7 @@ export function TvView({ claims, project, now }: { claims: ClaimFull[]; project:
       <header className="flex items-end justify-between">
         <div>
           <div className="text-sm font-semibold uppercase tracking-[0.25em] text-brand-300/80">{project}</div>
-          <h1 className="text-4xl font-semibold tracking-tight">Garantías · Post-venta</h1>
+          <h1 className="text-4xl font-semibold tracking-tight">Reclamos · Post-venta</h1>
         </div>
         <div className="text-right text-lg text-white/50 first-letter:uppercase">{time}</div>
       </header>

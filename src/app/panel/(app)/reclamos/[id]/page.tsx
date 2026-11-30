@@ -59,8 +59,8 @@ export default async function ClaimDetail({ params }: { params: Promise<{ id: st
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-      <Link href="/panel" className="inline-flex items-center gap-1.5 text-sm text-white/50 hover:text-white">
-        <ArrowLeft className="h-4 w-4" /> Tablero
+      <Link href="/panel/reclamos" className="inline-flex items-center gap-1.5 text-sm text-white/50 hover:text-white">
+        <ArrowLeft className="h-4 w-4" /> Reclamos
       </Link>
 
       {/* Encabezado */}

@@ -46,7 +46,7 @@ function qs(base: Filters, patch: Partial<Filters>) {
   const p = new URLSearchParams();
   Object.entries(merged).forEach(([k, v]) => v && p.set(k, v));
   const s = p.toString();
-  return s ? `/panel?${s}` : "/panel";
+  return s ? `/panel/reclamos?${s}` : "/panel/reclamos";
 }
 
 export function Dashboard({
@@ -107,7 +107,7 @@ export function Dashboard({
             )}
           </p>
         </div>
-        <form className="flex flex-wrap items-center gap-2" action="/panel">
+        <form className="flex flex-wrap items-center gap-2" action="/panel/reclamos">
           {filters.vista && <input type="hidden" name="vista" value={filters.vista} />}
           {filters.f && <input type="hidden" name="f" value={filters.f} />}
           <div className="relative">
