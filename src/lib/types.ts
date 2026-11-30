@@ -35,13 +35,39 @@ export interface Discipline {
   active: boolean;
 }
 
+export type DeliveryStatus = "entregada" | "por_entregar" | "disponible";
+export type Occupancy = "propietario" | "alquiler_largo" | "alquiler_corto" | "vacio";
+export type ContactRole = "propietario" | "copropietario" | "inquilino" | "administrador_renta" | "emergencia";
+export type ContactLanguage = "es" | "en" | "fr" | "it" | "otro";
+
 export interface Unit {
   id: string;
   code: string;
+  /** Campos del contacto principal (copiados desde unit_contacts; los usan el formulario y los correos). */
   owner_name: string | null;
   owner_phone: string | null;
   owner_email: string | null;
   delivered_at: string | null;
+  notes: string | null;
+  created_at: string;
+  tower: string | null;
+  floor: number | null;
+  position: number | null;
+  delivery_status: DeliveryStatus;
+  occupancy: Occupancy | null;
+  key_in_office: boolean;
+  access_notes: string | null;
+}
+
+export interface UnitContact {
+  id: string;
+  unit_id: string;
+  role: ContactRole;
+  name: string;
+  phone: string | null;
+  email: string | null;
+  language: ContactLanguage;
+  is_primary: boolean;
   notes: string | null;
   created_at: string;
 }

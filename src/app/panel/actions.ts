@@ -7,7 +7,10 @@ import { getClaim } from "@/lib/data";
 import { localInputToISO, normalizePhone } from "@/lib/format";
 import { notifyAssigned, sendEmail } from "@/lib/notify";
 import { db } from "@/lib/supabase/admin";
-import type { ClaimStatus, Priority } from "@/lib/types";
+import type { ClaimStatus, Priority, Unit } from "@/lib/types";
+import { firstEmail, mapColumns, parseDeliveryStatus, parseOccupancy, parseTable, parseYesNo, type UnitField } from "@/lib/unit-import";
+import { upsertPrimaryFromOwner } from "@/lib/unit-sync";
+import { parseUnitCode } from "@/lib/units";
 import { assignClaim, changeStatus, logEvent, type ActorRef } from "@/lib/workflow";
 
 async function admin(): Promise<ActorRef> {
@@ -139,50 +142,91 @@ export async function importUnitsAction(_prev: Msg, fd: FormData): Promise<Msg> 
   await admin();
   const text = str(fd, "data");
   if (!text) return { error: "Pegue las filas desde Excel." };
-  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  const sep = lines[0].includes("\t") ? "\t" : lines[0].includes(";") ? ";" : ",";
-  const parsed = lines
-    .map((l) => l.split(sep).map((x) => x.trim()))
-    .filter((cells) => cells[0] && !/^(unidad|apto|apartamento|c[oó]digo|unit)$/i.test(cells[0]));
+  const table = parseTable(text);
+  if (!table.length) return { error: "Pegue las filas desde Excel." };
+  const { map, hasHeader } = mapColumns(table[0]);
+  const body = hasHeader ? table.slice(1) : table;
+  const cell = (r: string[], f: UnitField) => (map[f] === undefined ? "" : (r[map[f]!] ?? "").trim());
 
   const { data: existing } = await db().from("units").select("*");
-  const byCode = new Map((existing || []).map((u) => [String(u.code).toUpperCase(), u]));
+  const byCode = new Map(((existing || []) as Unit[]).map((u) => [u.code.toUpperCase(), u]));
 
-  let badDates = 0;
-  const rows = parsed.map(([code, owner, phone, email, date]) => {
-    const prev = byCode.get(code.toUpperCase());
-    const delivered = date ? parseDate(date) : null;
-    if (date && !delivered) badDates++;
-    return {
-      code: prev?.code ?? code.toUpperCase(),
-      owner_name: owner || prev?.owner_name || null,
-      owner_phone: phone ? normalizePhone(phone) : prev?.owner_phone || null,
-      owner_email: email ? email.toLowerCase() : prev?.owner_email || null,
-      delivered_at: delivered || prev?.delivered_at || null,
-    };
-  });
+  const warn = { dates: 0, status: 0, occupancy: 0 };
+  const ownerTouched = new Set<string>();
+  const rows = body
+    .filter((r) => cell(r, "code"))
+    .map((r) => {
+      const code = cell(r, "code").toUpperCase().replace(/\s+/g, "-");
+      const prev = byCode.get(code);
+      const [date, status, occ] = [cell(r, "delivered_at"), cell(r, "delivery_status"), cell(r, "occupancy")];
+      const delivered = date ? parseDate(date) : null;
+      if (date && !delivered) warn.dates++;
+      const st = parseDeliveryStatus(status);
+      if (status && !st) warn.status++;
+      const oc = parseOccupancy(occ);
+      if (occ && !oc) warn.occupancy++;
+      const [name, phone, email] = [cell(r, "owner_name"), cell(r, "owner_phone"), cell(r, "owner_email")];
+      if (name || phone || email) ownerTouched.add(code);
+      const loc = parseUnitCode(code);
+      const key = parseYesNo(cell(r, "key_in_office"));
+      return {
+        code: prev?.code ?? code,
+        owner_name: name || prev?.owner_name || null,
+        owner_phone: phone ? normalizePhone(phone) || null : prev?.owner_phone || null,
+        owner_email: email ? firstEmail(email) : prev?.owner_email || null,
+        delivered_at: delivered || prev?.delivered_at || null,
+        // Con fecha de entrega y sin estado, se da por entregada.
+        delivery_status: st ?? (delivered && !prev?.delivered_at ? "entregada" : prev?.delivery_status ?? "por_entregar"),
+        occupancy: oc ?? prev?.occupancy ?? null,
+        key_in_office: key ?? prev?.key_in_office ?? false,
+        access_notes: cell(r, "access_notes") || prev?.access_notes || null,
+        notes: cell(r, "notes") || prev?.notes || null,
+        tower: prev?.tower ?? loc?.tower ?? null,
+        floor: prev?.floor ?? loc?.floor ?? null,
+        position: prev?.position ?? loc?.position ?? null,
+      };
+    });
+  if (!rows.length) return { error: "No se encontró ninguna fila con código de unidad." };
+
   // Quitar duplicados dentro de lo pegado (gana la última fila)
   const unique = [...new Map(rows.map((r) => [r.code, r])).values()];
-  const { error } = await db().from("units").upsert(unique, { onConflict: "code" });
+  const { data: saved, error } = await db().from("units").upsert(unique, { onConflict: "code" }).select("id,code,owner_name,owner_phone,owner_email");
   if (error) return { error: error.message };
+
+  // El propietario que viene en el Excel actualiza (o crea) el contacto principal.
+  const touched = (saved || []).filter((u) => ownerTouched.has(u.code));
+  for (let i = 0; i < touched.length; i += 10) {
+    await Promise.all(
+      touched.slice(i, i + 10).map((u) => upsertPrimaryFromOwner(u.id, { name: u.owner_name, phone: u.owner_phone, email: u.owner_email })),
+    );
+  }
+
   done();
   const nuevos = unique.filter((r) => !byCode.has(r.code)).length;
-  return { msg: `Listo: ${nuevos} nueva(s), ${unique.length - nuevos} actualizada(s).${badDates ? ` ⚠️ ${badDates} fecha(s) no se entendieron.` : ""}` };
+  const warnings = [
+    warn.dates && `${warn.dates} fecha(s)`,
+    warn.status && `${warn.status} estado(s) de entrega`,
+    warn.occupancy && `${warn.occupancy} ocupación(es)`,
+  ].filter(Boolean);
+  return {
+    msg: `Listo: ${nuevos} nueva(s), ${unique.length - nuevos} actualizada(s).${warnings.length ? ` ⚠️ No se entendieron: ${warnings.join(", ")}.` : ""}`,
+  };
 }
 
 export async function saveUnitAction(fd: FormData) {
   await admin();
+  const id = str(fd, "id");
   const date = str(fd, "delivered_at");
+  const owner = {
+    name: str(fd, "owner_name") || null,
+    phone: normalizePhone(str(fd, "owner_phone")) || null,
+    email: str(fd, "owner_email").toLowerCase() || null,
+  };
   await db()
     .from("units")
-    .update({
-      owner_name: str(fd, "owner_name") || null,
-      owner_phone: normalizePhone(str(fd, "owner_phone")) || null,
-      owner_email: str(fd, "owner_email").toLowerCase() || null,
-      delivered_at: date || null,
-      notes: str(fd, "notes") || null,
-    })
-    .eq("id", str(fd, "id"));
+    .update({ owner_name: owner.name, owner_phone: owner.phone, owner_email: owner.email, delivered_at: date || null, notes: str(fd, "notes") || null })
+    .eq("id", id);
+  await upsertPrimaryFromOwner(id, owner);
   done();
 }
 

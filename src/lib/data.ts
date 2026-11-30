@@ -12,6 +12,7 @@ import {
   type Contractor,
   type Discipline,
   type Unit,
+  type UnitContact,
 } from "./types";
 
 export const isUuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
@@ -104,4 +105,21 @@ export async function getContractorByToken(token: string): Promise<Contractor | 
 
 export async function listUnits(): Promise<Unit[]> {
   return must(await db().from("units").select("*").order("code").limit(5000)) as Unit[];
+}
+
+export async function getUnitByCode(code: string): Promise<Unit | null> {
+  const { data } = await db().from("units").select("*").eq("code", code.trim().toUpperCase()).maybeSingle();
+  return (data as Unit) ?? null;
+}
+
+/** Contactos de todas las unidades (o de una), el principal primero. */
+export async function listUnitContacts(unitId?: string): Promise<UnitContact[]> {
+  let q = db().from("unit_contacts").select("*").order("is_primary", { ascending: false }).order("created_at").limit(10000);
+  if (unitId) q = q.eq("unit_id", unitId);
+  return must(await q) as UnitContact[];
+}
+
+/** Todos los reclamos de una unidad (abiertos y cerrados), del más reciente al más antiguo. */
+export async function listUnitClaims(unitId: string): Promise<ClaimFull[]> {
+  return must(await db().from("claims").select(CLAIM_SELECT).eq("unit_id", unitId).order("created_at", { ascending: false }).limit(500)) as unknown as ClaimFull[];
 }

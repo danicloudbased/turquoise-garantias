@@ -27,7 +27,7 @@ cierre automático de los "resueltos" que el cliente no confirmó en 5 días.
 | `/panel/reclamos` | Administración | Sección Reclamos: tablero con KPIs, semáforo, “requieren atención”, tablero/lista |
 | `/panel/reclamos/<id>` | Administración | Detalle, asignar, cambiar estado, notas, garantía |
 | `/panel/contratistas` | Administración | Contratista y meses de garantía por disciplina, envío directo |
-| `/panel/unidades` | Administración | Pegar unidades desde Excel, fecha de entrega |
+| `/panel/unidades` | Administración | Directorio por torres (capas: entrega, reclamos, ocupación, datos incompletos), ficha de cada unidad con contactos y garantía, importar desde Excel, exportar CSV, vista de lista |
 | `/panel/ajustes` | Administración | Equipo con acceso, estado de correos, plazos |
 | `/panel/tv` | Administración | Modo TV para pantalla en la oficina (se refresca solo) |
 | `/panel/qr` | Administración | Afiche con QR para el lobby y etiquetas QR por apartamento |
@@ -40,6 +40,7 @@ cierre automático de los "resueltos" que el cliente no confirmó en 5 días.
 1. Cree un proyecto en [supabase.com](https://supabase.com) (región: East US).
 2. **SQL Editor** → pegue todo `supabase/migrations/0001_garantias.sql` → **Run**.
    Crea las tablas, el almacenamiento privado de fotos y las 8 disciplinas.
+   Luego, en una consulta nueva, `supabase/migrations/0002_directorio.sql` → **Run** (directorio de unidades y contactos).
 3. **Authentication → Sign In / Providers → Email**: desactive *Allow new users to sign up*
    (nadie se puede registrar solo; usted da los accesos desde el panel).
 4. **Authentication → Users → Add user**: su correo y contraseña, marcando *Auto confirm*.
@@ -80,8 +81,10 @@ cierre automático de los "resueltos" que el cliente no confirmó en 5 días.
 
 ## Primer día de uso
 
-1. **Unidades** → *Cargar desde Excel*: copie las columnas **Unidad · Propietario · Teléfono · Correo · Fecha de entrega**
-   y péguelas. La fecha de entrega de llaves es el inicio de la garantía. Puede repetirlo cuando quiera: actualiza sin borrar.
+1. **Unidades** → *Cargar desde Excel*: copie las columnas **con la fila de títulos** y péguelas. Se reconocen en cualquier orden:
+   **Unidad · Propietario · Teléfono · Correo · Fecha de entrega · Estado de entrega · Ocupación · Llave en oficina · Notas de acceso · Notas**
+   (solo *Unidad* es obligatoria). La fecha de entrega de llaves es el inicio de la garantía. Puede repetirlo cuando quiera: actualiza sin borrar.
+   *Exportar CSV* descarga esas mismas columnas. La torre, el piso y la posición salen del código (`A-305` → torre A, piso 3, posición 5).
 2. **Contratistas** → agregue cada empresa (con correo y WhatsApp) y asígnela a su disciplina con los **meses de garantía** del contrato.
    Active **Directo** en las disciplinas que no necesitan revisión (p. ej. A/A, electrodomésticos): el reclamo le llega al contratista al instante.
 3. En cada contratista toque **Enviar portal** (WhatsApp) para que guarde su enlace.
@@ -130,6 +133,7 @@ Probar la tarea diaria: `curl -H "Authorization: Bearer $CRON_SECRET" http://loc
 
 ```
 supabase/migrations/0001_garantias.sql   esquema completo
+supabase/migrations/0002_directorio.sql  directorio: torres, entrega, ocupación, contactos por unidad
 src/app/reclamo                          formulario del cliente
 src/app/seguimiento/[token]              seguimiento del cliente
 src/app/contratista/[token]              portal del contratista
